@@ -186,7 +186,15 @@ procs += [
 ]
 
 # Optional local extension, parked only. The package and its credentials stay outside the checkout.
-procs += [NativeProcess("heycomma", "/data/heycomma", ["/usr/local/venv/bin/python", "service.py"], only_offroad,
+# Recover this non-driving helper after a crash without changing stock process restart policy.
+class RestartingNativeProcess(NativeProcess):
+  def start(self) -> None:
+    if self.proc is not None and self.proc.exitcode is not None:
+      self.proc.join()
+      self.proc = None
+    super().start()
+
+procs += [RestartingNativeProcess("heycomma", "/data/heycomma", ["/usr/local/venv/bin/python", "service.py"], only_offroad,
                         enabled=os.path.isfile("/data/heycomma/service.py"))]
 
 if os.path.exists("../../sunnypilot/sunnylink/uploader.py"):
