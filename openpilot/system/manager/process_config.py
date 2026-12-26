@@ -185,8 +185,8 @@ procs += [
   PythonProcess("gps_fuser", "openpilot.sunnypilot.selfdrive.locationd.gps_fuser", only_onroad),
 ]
 
-# Optional local extension, parked only. The package and its credentials stay outside the checkout.
-# Recover this non-driving helper after a crash without changing stock process restart policy.
+# Optional local extension, hands-free onroad and parked. The package and its credentials stay outside the checkout.
+# Onroad audio uses micd's rawAudioData and soundd's alert-preempting bridge.
 class RestartingNativeProcess(NativeProcess):
   def start(self) -> None:
     if self.proc is not None and self.proc.exitcode is not None:
@@ -194,7 +194,7 @@ class RestartingNativeProcess(NativeProcess):
       self.proc = None
     super().start()
 
-procs += [RestartingNativeProcess("heycomma", "/data/heycomma", ["/usr/local/venv/bin/python", "service.py"], only_offroad,
+procs += [RestartingNativeProcess("heycomma", "/data/heycomma", ["/usr/local/venv/bin/python", "service.py"], always_run,
                         enabled=os.path.isfile("/data/heycomma/service.py"))]
 
 if os.path.exists("../../sunnypilot/sunnylink/uploader.py"):

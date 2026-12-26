@@ -93,6 +93,20 @@ class Soundd(QuietMode):
 
     self.spl_filter_weighted = FirstOrderFilter(0, 2.5, FILTER_DT, initialized=False)
 
+    self._heycomma_bridge = None
+    # Optional local extension: hands-free voice playback preempted by driving alerts.
+    from importlib.util import module_from_spec, spec_from_file_location
+    from pathlib import Path
+    bridge_path = Path("/data/heycomma/sound_bridge.py")
+    if bridge_path.is_file():
+      try:
+        spec = spec_from_file_location("heycomma_sound_bridge", bridge_path)
+        module = module_from_spec(spec)
+        spec.loader.exec_module(module)
+        self._heycomma_bridge = module.SoundBridge()
+      except Exception:
+        cloudlog.warning("Optional heycomma sound bridge unavailable")
+
   def load_sounds(self):
     self.loaded_sounds: dict[int, np.ndarray] = {}
 
@@ -138,7 +152,19 @@ class Soundd(QuietMode):
   def callback(self, data_out: np.ndarray, frames: int, time, status) -> None:
     if status:
       cloudlog.warning(f"soundd stream over/underflow: {status}")
-    data_out[:frames, 0] = self.get_sound_data(frames)
+    alert_data = self.get_sound_data(frames)
+    alert_active = self.current_alert != AudibleAlert.none or self.pending_stop or bool(np.any(alert_data))
+    if alert_active:
+      if self._heycomma_bridge is not None:
+        self._heycomma_bridge.discard()
+      data_out[:frames, 0] = alert_data
+      return
+    if self._heycomma_bridge is not None:
+      voice = self._heycomma_bridge.read(frames)
+      if voice is not None:
+        data_out[:frames, 0] = voice
+        return
+    data_out[:frames, 0] = alert_data
 
   def update_alert(self, new_alert):
     current_alert_played_once = self.current_alert == AudibleAlert.none or self.current_sound_frame >= len(self.loaded_sounds[self.current_alert])
@@ -188,31 +214,40 @@ class Soundd(QuietMode):
     sm = messaging.SubMaster(['selfdriveState', 'selfdriveStateSP', 'soundPressure'])
 
     with self.get_stream(sd) as stream:
+      if self._heycomma_bridge is not None:
+        self._heycomma_bridge.start()
       rk = Ratekeeper(20)
 
       cloudlog.info(f"soundd stream started: {stream.samplerate=} {stream.channels=} {stream.dtype=} {stream.device=}, {stream.blocksize=}")
-      while True:
-        sm.update(0)
+      try:
+        while True:
+          sm.update(0)
 
-        self.load_param()
+          self.load_param()
 
-        # freeze volume during alerts to avoid mic feedback increasing volume
-        if sm.updated['soundPressure']:
-          self.spl_filter_weighted.update(sm["soundPressure"].soundPressureWeightedDb)
-          if self.current_alert == AudibleAlert.none:
-            self.current_volume = self.calculate_volume(float(self.spl_filter_weighted.x))
+          # freeze volume during alerts or assistant speech to avoid mic feedback increasing volume
+          voice_playing = self._heycomma_bridge is not None and self._heycomma_bridge.active()
+          if sm.updated['soundPressure'] and not voice_playing:
+            self.spl_filter_weighted.update(sm["soundPressure"].soundPressureWeightedDb)
+            if self.current_alert == AudibleAlert.none:
+              self.current_volume = self.calculate_volume(float(self.spl_filter_weighted.x))
 
-        self.get_audible_alert(sm)
+          self.get_audible_alert(sm)
+          if self.current_alert != AudibleAlert.none and self._heycomma_bridge is not None:
+            self._heycomma_bridge.discard()
 
-        # Ramp up immediate warning sounds over 4s
-        if self.current_alert in RAMP_ALERTS:
-          elapsed = time.monotonic() - self.ramp_start_time
-          ramp_vol = float(np.interp(elapsed, [0, ALERT_RAMP_TIME], [self.ramp_start_volume, MAX_VOLUME]))
-          self.current_volume = max(self.current_volume, ramp_vol)
+          # Ramp up immediate warning sounds over 4s
+          if self.current_alert in RAMP_ALERTS:
+            elapsed = time.monotonic() - self.ramp_start_time
+            ramp_vol = float(np.interp(elapsed, [0, ALERT_RAMP_TIME], [self.ramp_start_volume, MAX_VOLUME]))
+            self.current_volume = max(self.current_volume, ramp_vol)
 
-        rk.keep_time()
+          rk.keep_time()
 
-        assert stream.active
+          assert stream.active
+      finally:
+        if self._heycomma_bridge is not None:
+          self._heycomma_bridge.stop()
 
 
 def main():

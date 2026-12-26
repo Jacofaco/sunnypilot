@@ -79,7 +79,6 @@ class SettingsLayoutSP(OP.SettingsLayout):
         panel = module_from_spec(spec)
         spec.loader.exec_module(panel)
         voice_btn = SettingsBigButton("Voice", "", gui_app.texture("icons_mici/settings/device_icon.png", 72, 58))
-        voice_btn.set_visible(lambda: not ui_state.started and not ui_state.ignition)
         voice_btn.set_click_callback(lambda: gui_app.push_widget(panel.VoicePanel()))
         items.insert(1, voice_btn)
       except Exception:
