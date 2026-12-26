@@ -185,6 +185,10 @@ procs += [
   PythonProcess("gps_fuser", "openpilot.sunnypilot.selfdrive.locationd.gps_fuser", only_onroad),
 ]
 
+# Optional local extension, parked only. The package and its credentials stay outside the checkout.
+procs += [NativeProcess("heycomma", "/data/heycomma", ["/usr/local/venv/bin/python", "service.py"], only_offroad,
+                        enabled=os.path.isfile("/data/heycomma/service.py"))]
+
 if os.path.exists("../../sunnypilot/sunnylink/uploader.py"):
   procs += [PythonProcess("sunnylink_uploader", "openpilot.sunnypilot.sunnylink.uploader", use_sunnylink_uploader_shim)]
 
