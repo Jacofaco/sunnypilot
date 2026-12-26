@@ -69,6 +69,23 @@ class SettingsLayoutSP(OP.SettingsLayout):
     items.insert(1, models_btn)
     items.insert(5, sunnylink_btn)
 
+    # Optional local extension. Keep the package and credentials outside the checkout.
+    from pathlib import Path
+    from importlib.util import spec_from_file_location, module_from_spec
+    extension = Path("/data/heycomma/panel.py")
+    if extension.is_file():
+      try:
+        spec = spec_from_file_location("heycomma_panel", extension)
+        panel = module_from_spec(spec)
+        spec.loader.exec_module(panel)
+        voice_btn = SettingsBigButton("Voice", "", gui_app.texture("icons_mici/settings/device_icon.png", 72, 58))
+        voice_btn.set_visible(lambda: not ui_state.started and not ui_state.ignition)
+        voice_btn.set_click_callback(lambda: gui_app.push_widget(panel.VoicePanel()))
+        items.insert(1, voice_btn)
+      except Exception:
+        from openpilot.common.swaglog import cloudlog
+        cloudlog.warning("Optional voice panel unavailable")
+
     # front slots (only one ever visible at a time): exit-always-offroad, then enable-onroad
     items.insert(0, self._enable_offroad_btn_onroad)
     items.insert(0, self._disable_offroad_btn)
