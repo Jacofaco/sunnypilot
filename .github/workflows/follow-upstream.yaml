@@ -32,7 +32,7 @@ jobs:
           git config user.name "hey-comma sync"
           git config user.email "[EMAIL]"
           git merge --no-edit FETCH_HEAD
-          for f in openpilot/system/manager/process_config.py openpilot/selfdrive/ui/sunnypilot/mici/layouts/settings.py; do
+          for f in openpilot/system/manager/process_config.py openpilot/selfdrive/ui/sunnypilot/mici/layouts/settings.py openpilot/selfdrive/ui/mici/widgets/dialog.py; do
             python3 -c "import sys; compile(open(sys.argv[1]).read(), sys.argv[1], 'exec')" "$f"
             grep -q heycomma "$f"
           done

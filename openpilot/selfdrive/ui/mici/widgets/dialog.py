@@ -132,6 +132,20 @@ class BigInputDialog(BigDialogBase):
         self.dismiss((lambda: confirm_callback(text)) if confirm_callback else None)
     self._confirm_callback = confirm_callback_wrapper
 
+    # Optional local extension: dictation. The package stays outside the checkout.
+    from pathlib import Path
+    extension = Path("/data/heycomma/keyboard.py")
+    if extension.is_file():
+      try:
+        from importlib.util import spec_from_file_location, module_from_spec
+        spec = spec_from_file_location("heycomma_keyboard", extension)
+        module = module_from_spec(spec)
+        spec.loader.exec_module(module)
+        module.attach(self, hint)
+      except Exception:
+        from openpilot.common.swaglog import cloudlog
+        cloudlog.warning("Optional dictation unavailable")
+
   def _update_state(self):
     super()._update_state()
 
