@@ -32,6 +32,8 @@ class TestMiciRainbowPath(OpenpilotTestCase):
       mock.patch.object(model_renderer, 'draw_polygon', lambda rect, points, color=None, gradient=None:
                         self.calls.append((np.array(points), gradient))),
       mock.patch.object(ui_state, 'rainbow_path', True),
+      mock.patch.object(ui_state, 'laco_path_theme', 'stock'),
+      mock.patch.object(ui_state, 'laco_path_reactive', True),
       mock.patch.object(ui_state, 'has_longitudinal_control', False),
     )
     for patcher in patchers:

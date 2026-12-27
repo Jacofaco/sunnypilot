@@ -152,6 +152,7 @@ class ModelRenderer(BaseModelRenderer, ModelRendererSP):
     # lane lines and path fade out while disengaged
     self._visible = 1 - self._status.weight(UIStatus.DISENGAGED)
     if self._visible > 1e-2:
+      self._update_path_theme_reactive(sm)
       self._draw_lane_lines()
       self._draw_path()
       self.blendful.draw(self._rect)
@@ -266,8 +267,9 @@ class ModelRenderer(BaseModelRenderer, ModelRendererSP):
 
     path_pts = self._path.projected_points + self._draw_offset()
 
-    if ui_state.rainbow_path:
-      draw_polygon(self._rect, path_pts, gradient=_faded(self.rainbow_path.get_gradient(), self._visible))
+    theme_gradient = self.laco_path_gradient()
+    if theme_gradient is not None:
+      draw_polygon(self._rect, path_pts, gradient=_faded(theme_gradient, self._visible))
       return
 
     if not ui_state.has_longitudinal_control:

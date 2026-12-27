@@ -7,6 +7,7 @@ See the LICENSE.md file in the root directory for more details.
 from openpilot.common.params import Params
 from openpilot.selfdrive.ui.ui_state import ui_state
 from openpilot.system.ui.lib.multilang import tr, tr_noop
+from openpilot.selfdrive.ui.sunnypilot.onroad.path_themes import available_path_themes
 from openpilot.system.ui.sunnypilot.widgets.list_view import toggle_item_sp, multiple_button_item_sp
 from openpilot.system.ui.widgets.scroller_tici import Scroller
 from openpilot.system.ui.widgets import Widget
@@ -121,11 +122,48 @@ class VisualsLayout(Widget):
       inline=False
     )
 
+    theme_labels = {
+      "stock": lambda: tr("Stock"),
+      "rainbow": lambda: tr("Rainbow"),
+      "ember": lambda: tr("Ember"),
+      "aurora": lambda: tr("Aurora"),
+      "cyber": lambda: tr("Cyber"),
+      "synthwave": lambda: tr("Synthwave"),
+      "festive": lambda: tr("Festive"),
+    }
+    self._theme_values = list(available_path_themes())
+    self._road_theme = multiple_button_item_sp(
+      title=lambda: tr("Road Theme"),
+      description=lambda: tr("Color style for the planned driving path on the onroad screen."),
+      buttons=[theme_labels.get(v, lambda v=v: v) for v in self._theme_values],
+      callback=self._on_road_theme_selected,
+      inline=False,
+      button_width=120,
+    )
+    self._path_reactive = toggle_item_sp(
+      title=lambda: tr("Path Reacts to Braking"),
+      description=lambda: tr("Shift path colors toward red when braking and brighten slightly when accelerating."),
+      param="LacoPathReactive",
+      initial_state=ui_state.params.get_bool("LacoPathReactive"),
+    )
+
     items = list(self._toggles.values()) + [
       self._chevron_info,
       self._dev_ui_info,
+      self._road_theme,
+      self._path_reactive,
     ]
     return items
+
+  def _on_road_theme_selected(self, index: int):
+    if 0 <= index < len(self._theme_values):
+      self._params.put("LacoPathTheme", self._theme_values[index])
+
+  def _road_theme_index(self) -> int:
+    cur = self._params.get("LacoPathTheme", return_default=True)
+    if cur in self._theme_values:
+      return self._theme_values.index(cur)
+    return 0
 
   def _update_state(self):
     super()._update_state()
@@ -134,6 +172,8 @@ class VisualsLayout(Widget):
       self._toggles[param].action_item.set_state(self._params.get_bool(param))
 
     self._dev_ui_info.action_item.set_selected_button(ui_state.params.get("DevUIInfo", return_default=True))
+    self._road_theme.action_item.set_selected_button(self._road_theme_index())
+    self._path_reactive.action_item.set_state(self._params.get_bool("LacoPathReactive"))
 
     if ui_state.has_longitudinal_control:
       self._chevron_info.set_description(tr(CHEVRON_INFO_DESCRIPTION["enabled"]))

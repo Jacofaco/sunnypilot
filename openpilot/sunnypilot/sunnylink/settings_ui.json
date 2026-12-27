@@ -1529,7 +1529,28 @@
               "key": "RainbowMode",
               "widget": "toggle",
               "title": "Tesla Rainbow Mode",
-              "description": "Display a rainbow effect on the path the model wants to take. It does not affect driving in any way."
+              "description": "Legacy toggle for rainbow path. When Road Theme is Stock and this is on, rainbow is used (same as Road Theme Rainbow)."
+            },
+            {
+              "key": "LacoPathTheme",
+              "widget": "option",
+              "title": "Road Theme",
+              "description": "Color style for the planned driving path on the onroad screen. Does not affect driving behavior.",
+              "options": [
+                {"value": "stock", "label": "Stock"},
+                {"value": "rainbow", "label": "Rainbow"},
+                {"value": "ember", "label": "Ember"},
+                {"value": "aurora", "label": "Aurora"},
+                {"value": "cyber", "label": "Cyber"},
+                {"value": "synthwave", "label": "Synthwave"},
+                {"value": "festive", "label": "Festive"}
+              ]
+            },
+            {
+              "key": "LacoPathReactive",
+              "widget": "toggle",
+              "title": "Path Reacts to Braking",
+              "description": "Shift path colors toward red when braking and brighten slightly when accelerating."
             }
           ]
         }
