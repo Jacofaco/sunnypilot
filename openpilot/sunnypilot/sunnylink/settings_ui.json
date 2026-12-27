@@ -1537,13 +1537,34 @@
               "title": "Road Theme",
               "description": "Color style for the planned driving path on the onroad screen. Does not affect driving behavior.",
               "options": [
-                {"value": "stock", "label": "Stock"},
-                {"value": "rainbow", "label": "Rainbow"},
-                {"value": "ember", "label": "Ember"},
-                {"value": "aurora", "label": "Aurora"},
-                {"value": "cyber", "label": "Cyber"},
-                {"value": "synthwave", "label": "Synthwave"},
-                {"value": "festive", "label": "Festive"}
+                {
+                  "value": "stock",
+                  "label": "Stock"
+                },
+                {
+                  "value": "rainbow",
+                  "label": "Rainbow"
+                },
+                {
+                  "value": "ember",
+                  "label": "Ember"
+                },
+                {
+                  "value": "aurora",
+                  "label": "Aurora"
+                },
+                {
+                  "value": "cyber",
+                  "label": "Cyber"
+                },
+                {
+                  "value": "synthwave",
+                  "label": "Synthwave"
+                },
+                {
+                  "value": "festive",
+                  "label": "Festive"
+                }
               ]
             },
             {
