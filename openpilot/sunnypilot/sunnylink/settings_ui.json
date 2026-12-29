@@ -1564,6 +1564,14 @@
                 {
                   "value": "festive",
                   "label": "Festive"
+                },
+                {
+                  "value": "glacier",
+                  "label": "Glacier"
+                },
+                {
+                  "value": "gold",
+                  "label": "Gold"
                 }
               ]
             },
@@ -1572,6 +1580,19 @@
               "widget": "toggle",
               "title": "Path Reacts to Braking",
               "description": "Shift path colors toward red when braking and brighten slightly when accelerating."
+            },
+            {
+              "key": "LacoCockpitHud",
+              "widget": "toggle",
+              "title": "Cockpit Display",
+              "description": "A cockpit look for the comma four screen, with a large speed readout, a lit path, the lead car's tail lamps, an edge light and a new parked screen. Visual only. Turn it off for the stock look.",
+              "visibility": [
+                {
+                  "type": "capability",
+                  "field": "device_type",
+                  "equals": "mici"
+                }
+              ]
             }
           ]
         }

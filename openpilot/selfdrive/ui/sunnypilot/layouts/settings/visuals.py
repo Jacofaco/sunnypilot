@@ -130,6 +130,8 @@ class VisualsLayout(Widget):
       "cyber": lambda: tr("Cyber"),
       "synthwave": lambda: tr("Synthwave"),
       "festive": lambda: tr("Festive"),
+      "glacier": lambda: tr("Glacier"),
+      "gold": lambda: tr("Gold"),
     }
     self._theme_values = list(PATH_THEMES)
     self._road_theme = multiple_button_item_sp(

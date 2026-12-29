@@ -6,7 +6,8 @@ Comma four (mici) display / road-path theme settings.
 import raylib_nb as rl
 from openpilot.common.params import Params
 from openpilot.selfdrive.ui.mici.widgets.button import BigButton, BigMultiToggle, BigParamControl
-from openpilot.system.ui.lib.application import MousePos
+from openpilot.system.ui.lib.application import MousePos, gui_app
+from openpilot.selfdrive.ui.sunnypilot.mici.layouts.lounge import Lounge
 from openpilot.selfdrive.ui.sunnypilot.onroad.path_themes import PATH_THEMES, build_theme_stops
 from openpilot.selfdrive.ui.ui_state import ui_state
 from openpilot.system.ui.widgets.scroller import NavScroller
@@ -20,6 +21,8 @@ _THEME_LABELS = {
   "cyber": "cyber",
   "synthwave": "synth",
   "festive": "festive",
+  "glacier": "glacier",
+  "gold": "gold",
 }
 
 
@@ -79,9 +82,22 @@ class VisualsLayoutMici(NavScroller):
       "LacoPathReactive",
       description="Path colors shift toward red when braking and brighten slightly when accelerating.",
     )
-    self._scroller.add_widgets([self._road_theme, self._path_reactive])
+    self._cockpit_hud = BigParamControl(
+      "cockpit display",
+      "LacoCockpitHud",
+      description="A cockpit look for the driving and parked screens.\nVisual only. Off is the stock look.",
+    )
+    self._lounge = BigButton(
+      "lounge",
+      "parked only",
+      description="Fireplace, starfield, aurora or rain on the screen while parked.\nSwipe to change, tap to close.",
+    )
+    self._lounge.set_click_callback(lambda: gui_app.push_widget(Lounge()))
+    self._lounge.set_enabled(lambda: not ui_state.started and not ui_state.ignition)
+    self._scroller.add_widgets([self._cockpit_hud, self._road_theme, self._path_reactive, self._lounge])
 
   def show_event(self):
     super().show_event()
     self._road_theme.refresh()
     self._path_reactive.refresh()
+    self._cockpit_hud.refresh()

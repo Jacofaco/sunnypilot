@@ -21,6 +21,8 @@ PATH_THEME_AURORA = "aurora"
 PATH_THEME_CYBER = "cyber"
 PATH_THEME_SYNTHWAVE = "synthwave"
 PATH_THEME_FESTIVE = "festive"
+PATH_THEME_GLACIER = "glacier"
+PATH_THEME_GOLD = "gold"
 
 PATH_THEMES = (
   PATH_THEME_STOCK,
@@ -30,6 +32,8 @@ PATH_THEMES = (
   PATH_THEME_CYBER,
   PATH_THEME_SYNTHWAVE,
   PATH_THEME_FESTIVE,
+  PATH_THEME_GLACIER,
+  PATH_THEME_GOLD,
 )
 
 BRAKE_RED = (255, 40, 40)
@@ -134,6 +138,15 @@ def build_theme_stops(theme: str, mono_time: float | None = None) -> list[ColorS
 
   if theme == PATH_THEME_CYBER:
     c0, c1 = _hex_rgb("#00E5FF"), _hex_rgb("#2979FF")
+    for position, _ in _segment_positions():
+      rgb = _lerp_rgb(c0, c1, position)
+      alpha = BASE_ALPHA * (1.0 - position * ALPHA_FADE)
+      stops.append((position, rgb[0], rgb[1], rgb[2], int(alpha * 255)))
+    return stops
+
+  if theme in (PATH_THEME_GLACIER, PATH_THEME_GOLD):
+    near, far = ("#EAF6FF", "#2F7BFF") if theme == PATH_THEME_GLACIER else ("#FFA23A", "#FFF3D6")
+    c0, c1 = _hex_rgb(near), _hex_rgb(far)
     for position, _ in _segment_positions():
       rgb = _lerp_rgb(c0, c1, position)
       alpha = BASE_ALPHA * (1.0 - position * ALPHA_FADE)
