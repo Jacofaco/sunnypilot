@@ -13,6 +13,7 @@ import raylib_nb as rl
 from openpilot.common.test import OpenpilotTestCase
 from openpilot.selfdrive.ui.mici.onroad import SIDE_PANEL_WIDTH, model_renderer
 from openpilot.selfdrive.ui.onroad.model_renderer import ModelPoints
+from openpilot.selfdrive.ui.sunnypilot.onroad.path_themes import PathThemeState
 from openpilot.selfdrive.ui.sunnypilot.onroad.rainbow_path import RainbowPath
 from openpilot.selfdrive.ui.ui_state import ui_state
 
@@ -26,6 +27,7 @@ class TestMiciRainbowPath(OpenpilotTestCase):
     renderer._rect = rl.Rectangle(SIDE_PANEL_WIDTH, 0, 464, 240)
     renderer._path = ModelPoints(projected_points=PATH)
     renderer.rainbow_path = RainbowPath()
+    renderer._path_theme_state = PathThemeState(1 / 60)
     self.renderer = renderer
     self.calls = []
     patchers = (
