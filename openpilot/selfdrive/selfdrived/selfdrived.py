@@ -189,6 +189,9 @@ class SelfdriveD:
 
     self.button_state_tracker = ButtonStateTracker()
 
+    # The voice assistant is not needed to drive; it restarting must not end engagement
+    self.ignored_processes.add('heycomma')
+
   def update_events(self, CS):
     """Compute onroadEvents from carState"""
 
