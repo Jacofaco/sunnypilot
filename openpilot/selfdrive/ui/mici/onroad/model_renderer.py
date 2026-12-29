@@ -266,6 +266,8 @@ class ModelRenderer(BaseModelRenderer, ModelRendererSP):
       return
 
     path_pts = self._path.projected_points + self._draw_offset()
+    if self.cockpit and self.cockpit.draw_path(path_pts):
+      return
 
     theme_gradient = self.laco_path_gradient()
     if theme_gradient is not None:
@@ -280,6 +282,8 @@ class ModelRenderer(BaseModelRenderer, ModelRendererSP):
       draw_polygon(self._rect, path_pts, rl.Color(255, 255, 255, round(30 * self._visible)))
 
   def _draw_lead_indicator(self):
+    if self.cockpit and self.cockpit.draw_leads():
+      return
     offset = self._draw_offset()
     for lead in (*self._lead_bars, self._stop_point):
       draw_polygon(self._rect, lead.bar + offset, rl.Color(255, 255, 255, int(255 * lead.fade_filter.x)))

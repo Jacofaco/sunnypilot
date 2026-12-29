@@ -23,6 +23,8 @@ LANE_LINE_COLORS_SP = {
 
 
 class ModelRendererSP:
+  cockpit = None  # set by the cockpit display
+
   def __init__(self):
     self.rainbow_path = RainbowPath()
     self.blendful = BlendfulRenderer(rect_relative=True)
