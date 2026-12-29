@@ -3,14 +3,15 @@ Copyright (c) 2021-, sunnypilot contributors.
 
 Comma four (mici) display / road-path theme settings.
 """
+import raylib_nb as rl
 from openpilot.common.params import Params
-from openpilot.selfdrive.ui.mici.widgets.button import BigMultiToggle, BigParamControl
+from openpilot.selfdrive.ui.mici.widgets.button import BigButton, BigMultiToggle, BigParamControl
 from openpilot.system.ui.lib.application import MousePos
-from openpilot.selfdrive.ui.sunnypilot.onroad.path_themes import available_path_themes
+from openpilot.selfdrive.ui.sunnypilot.onroad.path_themes import PATH_THEMES, build_theme_stops
 from openpilot.selfdrive.ui.ui_state import ui_state
 from openpilot.system.ui.widgets.scroller import NavScroller
 
-_THEME_VALUES = list(available_path_themes())
+_THEME_VALUES = list(PATH_THEMES)
 _THEME_LABELS = {
   "stock": "stock",
   "rainbow": "rainbow",
@@ -46,6 +47,19 @@ class BigStringCycleParam(BigMultiToggle):
 
   def refresh(self):
     self._load_value()
+
+  def _draw_content(self, btn_y: float):
+    # Seven indicator pills do not fit on the button; show the colors themselves instead.
+    BigButton._draw_content(self, btn_y)
+    stops = build_theme_stops(self._values[self._options.index(self.value)], mono_time=0.0)
+    if stops is None:
+      return
+    width, height = 26, 120
+    x, top = self._rect.x + self._rect.width - 30 - width, btn_y + (self._rect.height - height) / 2
+    colors = [rl.Color(r, g, b, 255) for _, r, g, b, _ in reversed(stops)]
+    step = height / (len(colors) - 1)
+    for i, (upper, lower) in enumerate(zip(colors, colors[1:], strict=False)):
+      rl.draw_rectangle_gradient_v(int(x), int(top + i * step), width, int(step) + 1, upper, lower)
 
 
 class VisualsLayoutMici(NavScroller):

@@ -42,17 +42,14 @@ class TestPathThemeMath(unittest.TestCase):
     self.assertLess(g, 100)
     self.assertGreater(a, 200)
 
-  def test_rainbow_hue_compression_at_full_brake(self):
-    hue = pt.rainbow_hue_deg(1.0, 100.0, 1.0)
-    self.assertLessEqual(hue, 35.0)
+  def test_rainbow_covers_the_spectrum(self):
+    self.assertGreater(pt.rainbow_hue_deg(0.5, 0.0), pt.rainbow_hue_deg(0.0, 0.0))
 
-  def test_rainbow_hue_full_spectrum_no_brake(self):
-    hue_lo = pt.rainbow_hue_deg(0.0, 0.0, 0.0)
-    hue_hi = pt.rainbow_hue_deg(0.5, 0.0, 0.0)
-    self.assertGreater(hue_hi, hue_lo)
+  def test_festive_works_all_year(self):
+    self.assertEqual(pt.resolve_effective_theme("festive", False), pt.PATH_THEME_FESTIVE)
 
   def test_theme_builders_non_empty(self):
-    for theme in pt.CORE_PATH_THEMES:
+    for theme in pt.PATH_THEMES:
       if theme == pt.PATH_THEME_STOCK:
         continue
       stops = pt.build_theme_stops(theme, mono_time=42.0)
@@ -68,3 +65,22 @@ class TestPathThemeReactiveFilter(unittest.TestCase):
     b1 = state.brake_b
     state.update_sample(pt.ReactivePathSample(a_ego=0.0, brake_pressed=False))
     self.assertGreater(b1, state.brake_b)
+
+  def biggest_step(self, theme, hours, brake):
+    """Largest color change between two frames, after the screen has been on for a while."""
+    state = pt.PathThemeState(dt=1 / 60)
+    state._theme_time = hours * 3600.0
+    biggest, last = 0, None
+    for frame in range(240):
+      state.brake_b = brake(frame)
+      stops = pt.build_theme_stops(theme, state.advance(True))
+      if last is not None:
+        biggest = max(biggest, max(abs(a - b) for one, two in zip(stops, last, strict=True) for a, b in zip(one[1:4], two[1:4], strict=True)))
+      last = stops
+    return biggest
+
+  def test_no_theme_flickers(self):
+    noisy_brake = lambda frame: 0.12 + 0.02 * (frame % 3)
+    for theme in pt.PATH_THEMES[1:]:
+      for brake in (lambda frame: 0.0, noisy_brake):
+        self.assertLessEqual(self.biggest_step(theme, 3, brake), 12, theme)

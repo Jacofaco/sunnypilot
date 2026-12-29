@@ -33,7 +33,8 @@ class ModelRendererSP:
       return
     cs = sm["carState"]
     a_plan = None
-    if sm.valid["longitudinalPlan"]:
+    # The plan keeps running while the driver has the pedals; only count it when it is in charge.
+    if ui_state.has_longitudinal_control and sm["selfdriveState"].enabled and sm.valid["longitudinalPlan"]:
       a_plan = float(sm["longitudinalPlan"].aTarget)
     self._path_theme_state.update_sample(ReactivePathSample(
       a_ego=float(cs.aEgo),

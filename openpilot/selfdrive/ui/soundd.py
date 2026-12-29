@@ -153,7 +153,8 @@ class Soundd(QuietMode):
     if status:
       cloudlog.warning(f"soundd stream over/underflow: {status}")
     alert_data = self.get_sound_data(frames)
-    alert_active = self.current_alert != AudibleAlert.none or self.pending_stop or bool(np.any(alert_data))
+    # Quiet Mode mutes some alerts; a muted one must not hold the speaker.
+    alert_active = self.should_play_sound(self.current_alert) or self.pending_stop or bool(np.any(alert_data))
     if alert_active:
       if self._heycomma_bridge is not None:
         self._heycomma_bridge.discard()
@@ -167,7 +168,7 @@ class Soundd(QuietMode):
     data_out[:frames, 0] = alert_data
 
   def update_alert(self, new_alert):
-    current_alert_played_once = self.current_alert == AudibleAlert.none or self.current_sound_frame >= len(self.loaded_sounds[self.current_alert])
+    current_alert_played_once = not self.should_play_sound(self.current_alert) or self.current_sound_frame >= len(self.loaded_sounds[self.current_alert])
     # let looping sounds finish the current loop instead of cutting off mid tone
     if new_alert == AudibleAlert.none and self.current_alert != AudibleAlert.none and sound_list[self.current_alert][1] is None:
       if current_alert_played_once:
@@ -233,7 +234,7 @@ class Soundd(QuietMode):
               self.current_volume = self.calculate_volume(float(self.spl_filter_weighted.x))
 
           self.get_audible_alert(sm)
-          if self.current_alert != AudibleAlert.none and self._heycomma_bridge is not None:
+          if self.should_play_sound(self.current_alert) and self._heycomma_bridge is not None:
             self._heycomma_bridge.discard()
 
           # Ramp up immediate warning sounds over 4s

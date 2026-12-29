@@ -37,4 +37,6 @@ jobs:
             python3 -c "import sys; compile(open(sys.argv[1]).read(), sys.argv[1], 'exec')" "$f"
             grep -q heycomma "$f"
           done
+          # Every Python file we changed: a renamed upstream module would stop the screen from starting.
+          git diff --name-only --diff-filter=d FETCH_HEAD HEAD -- '*.py' | xargs python3 .github/check_custom_imports.py
           git push origin HEAD:master

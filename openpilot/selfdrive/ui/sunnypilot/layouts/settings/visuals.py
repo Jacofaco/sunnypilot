@@ -7,7 +7,7 @@ See the LICENSE.md file in the root directory for more details.
 from openpilot.common.params import Params
 from openpilot.selfdrive.ui.ui_state import ui_state
 from openpilot.system.ui.lib.multilang import tr, tr_noop
-from openpilot.selfdrive.ui.sunnypilot.onroad.path_themes import available_path_themes
+from openpilot.selfdrive.ui.sunnypilot.onroad.path_themes import PATH_THEMES
 from openpilot.system.ui.sunnypilot.widgets.list_view import toggle_item_sp, multiple_button_item_sp
 from openpilot.system.ui.widgets.scroller_tici import Scroller
 from openpilot.system.ui.widgets import Widget
@@ -131,7 +131,7 @@ class VisualsLayout(Widget):
       "synthwave": lambda: tr("Synthwave"),
       "festive": lambda: tr("Festive"),
     }
-    self._theme_values = list(available_path_themes())
+    self._theme_values = list(PATH_THEMES)
     self._road_theme = multiple_button_item_sp(
       title=lambda: tr("Road Theme"),
       description=lambda: tr("Color style for the planned driving path on the onroad screen."),

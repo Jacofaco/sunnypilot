@@ -8,7 +8,6 @@ from __future__ import annotations
 import colorsys
 import time
 from dataclasses import dataclass
-from datetime import datetime
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -23,20 +22,23 @@ PATH_THEME_CYBER = "cyber"
 PATH_THEME_SYNTHWAVE = "synthwave"
 PATH_THEME_FESTIVE = "festive"
 
-CORE_PATH_THEMES = (
+PATH_THEMES = (
   PATH_THEME_STOCK,
   PATH_THEME_RAINBOW,
   PATH_THEME_EMBER,
   PATH_THEME_AURORA,
   PATH_THEME_CYBER,
   PATH_THEME_SYNTHWAVE,
+  PATH_THEME_FESTIVE,
 )
 
 BRAKE_RED = (255, 40, 40)
 NUM_SEGMENTS = 8
 BASE_ALPHA = 0.8
 ALPHA_FADE = 0.3
-RAINBOW_SPEED = 50.0
+RAINBOW_SPEED = 50.0  # degrees of hue a second
+AURORA_SPEED = 12.0
+BRAKE_SLOWDOWN = 0.7
 RAINBOW_SAT = 0.9
 RAINBOW_LIGHT = 0.6
 
@@ -44,17 +46,9 @@ RAINBOW_LIGHT = 0.6
 ColorStop = tuple[float, int, int, int, int]
 
 
-def available_path_themes(*, include_festive: bool | None = None) -> tuple[str, ...]:
-  if include_festive is None:
-    include_festive = datetime.now().month == 12
-  if include_festive:
-    return CORE_PATH_THEMES + (PATH_THEME_FESTIVE,)
-  return CORE_PATH_THEMES
-
-
 def resolve_effective_theme(laco_path_theme: str, rainbow_mode: bool) -> str:
   theme = laco_path_theme or PATH_THEME_STOCK
-  if theme not in available_path_themes():
+  if theme not in PATH_THEMES:
     theme = PATH_THEME_STOCK
   if theme == PATH_THEME_STOCK and rainbow_mode:
     return PATH_THEME_RAINBOW
@@ -107,12 +101,8 @@ def _hsla_bytes(h: float, s: float, l: float, alpha: float) -> tuple[int, int, i
   )
 
 
-def rainbow_hue_deg(position: float, time_offset: float, brake_b: float) -> float:
-  speed = RAINBOW_SPEED * (1.0 - 0.7 * brake_b)
-  hue_offset = (time_offset * speed) % 360.0
-  hue_full = (hue_offset + position * 360.0) % 360.0
-  hue_brake = position * 35.0
-  return (1.0 - brake_b) * hue_full + brake_b * hue_brake
+def rainbow_hue_deg(position: float, theme_time: float) -> float:
+  return (theme_time * RAINBOW_SPEED + position * 360.0) % 360.0
 
 
 def _segment_positions(num_segments: int = NUM_SEGMENTS) -> list[tuple[float, float]]:
@@ -128,7 +118,7 @@ def build_theme_stops(theme: str, mono_time: float | None = None) -> list[ColorS
 
   if theme == PATH_THEME_RAINBOW:
     for position, _ in _segment_positions():
-      hue = rainbow_hue_deg(position, t, 0.0) / 360.0
+      hue = rainbow_hue_deg(position, t) / 360.0
       alpha = BASE_ALPHA * (1.0 - position * ALPHA_FADE)
       r, g, b, a = _hsla_bytes(hue, RAINBOW_SAT, RAINBOW_LIGHT, alpha)
       stops.append((position, r, g, b, a))
@@ -162,7 +152,7 @@ def build_theme_stops(theme: str, mono_time: float | None = None) -> list[ColorS
     return stops
 
   if theme == PATH_THEME_AURORA:
-    drift = (t * 12.0) % 1.0
+    drift = t * AURORA_SPEED / 360.0  # hue is a fraction of a full turn here
     for position, _ in _segment_positions():
       hue = (0.33 + position * 0.25 + drift) % 1.0  # green → teal → violet
       alpha = BASE_ALPHA * (1.0 - position * ALPHA_FADE)
@@ -221,17 +211,6 @@ def apply_reactive_to_stops(
   return out
 
 
-def apply_rainbow_brake_hue(stops: list[ColorStop], brake_b: float, mono_time: float) -> list[ColorStop]:
-  if brake_b <= 0:
-    return stops
-  out: list[ColorStop] = []
-  for position, r, g, b, a in stops:
-    hue = rainbow_hue_deg(position, mono_time, brake_b) / 360.0
-    nr, ng, nb, _ = _hsla_bytes(hue, RAINBOW_SAT, RAINBOW_LIGHT, a / 255.0)
-    out.append((position, nr, ng, nb, a))
-  return out
-
-
 def stops_to_gradient(stops: list[ColorStop]) -> Gradient:
   import raylib_nb as rl
   from openpilot.system.ui.lib.polygon import Gradient
@@ -256,6 +235,8 @@ class PathThemeState:
 
     self._b_filter = FirstOrderFilter(0.0, 0.15, dt)
     self._g_filter = FirstOrderFilter(0.0, 0.15, dt)
+    self._dt = dt
+    self._theme_time = 0.0
     self.brake_b = 0.0
     self.accel_g = 0.0
 
@@ -267,21 +248,17 @@ class PathThemeState:
     self.accel_g = self._g_filter.update(raw_g)
     return self.brake_b, self.accel_g
 
-  def themed_gradient(
-    self,
-    theme: str,
-    reactive: bool,
-    *,
-    mono_time: float | None = None,
-  ):
+  def advance(self, reactive: bool) -> float:
+    """Animation time, a frame at a time, so slowing it down never jumps the colors."""
+    self._theme_time += self._dt * (1.0 - BRAKE_SLOWDOWN * self.brake_b if reactive else 1.0)
+    return self._theme_time
+
+  def themed_gradient(self, theme: str, reactive: bool):
     if theme == PATH_THEME_STOCK:
       return None
-    t = time.monotonic() if mono_time is None else mono_time
-    stops = build_theme_stops(theme, t)
+    stops = build_theme_stops(theme, self.advance(reactive))
     if stops is None:
       return None
-    if reactive and theme == PATH_THEME_RAINBOW and self.brake_b > 0:
-      stops = apply_rainbow_brake_hue(stops, self.brake_b, t)
     if reactive:
       stops = apply_reactive_to_stops(stops, self.brake_b, self.accel_g, theme=theme, reactive=True)
     return stops_to_gradient(stops)
