@@ -192,6 +192,7 @@ inline static std::unordered_map<std::string, ParamKeyAttributes> keys = {
     {"OnroadUploads", {PERSISTENT | BACKUP, BOOL, "1"}},
     {"QuickBootToggle", {PERSISTENT | BACKUP, BOOL, "0"}},
     {"QuietMode", {PERSISTENT | BACKUP, BOOL, "0"}},
+    {"LacoCockpitHud", {PERSISTENT | BACKUP, BOOL, "1"}},
     {"LacoPathReactive", {PERSISTENT | BACKUP, BOOL, "1"}},
     {"LacoPathTheme", {PERSISTENT | BACKUP, STRING, "stock"}},
     {"RainbowMode", {PERSISTENT | BACKUP, BOOL, "0"}},

@@ -66,6 +66,7 @@ class UIStateSP:
     self.rainbow_path: bool = False
     self.laco_path_theme: str = "stock"
     self.laco_path_reactive: bool = True
+    self.laco_cockpit_hud: bool = False
     self.road_name_toggle: bool = False
     self.rocket_fuel: bool = False
     self.speed_limit_mode = None
@@ -191,6 +192,7 @@ class UIStateSP:
     self.rainbow_path = self.params.get_bool("RainbowMode")
     self.laco_path_theme = self.params.get("LacoPathTheme", return_default=True)
     self.laco_path_reactive = self.params.get_bool("LacoPathReactive")
+    self.laco_cockpit_hud = self.params.get_bool("LacoCockpitHud")
     self.road_name_toggle = self.params.get_bool("RoadNameToggle")
     self.rocket_fuel = self.params.get_bool("RocketFuel")
     self.speed_limit_mode = self.params.get("SpeedLimitMode", return_default=True)
