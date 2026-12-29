@@ -154,8 +154,7 @@ class SelfdriveD:
     self.state_machine = StateMachine()
     self.rk = Ratekeeper(100, print_delay_threshold=None)
 
-    # Neither the map nor the voice assistant is needed to drive; one crashing must not end engagement
-    self.ignored_processes = {'mapd', 'heycomma'}
+    self.ignored_processes = {'mapd', }
 
     # Determine startup event
     is_remote = build_metadata.openpilot.comma_remote or build_metadata.openpilot.sunnypilot_remote
