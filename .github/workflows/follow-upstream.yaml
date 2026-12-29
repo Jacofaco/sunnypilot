@@ -33,7 +33,11 @@ jobs:
           if git merge-base --is-ancestor FETCH_HEAD HEAD; then exit 0; fi
           git config user.name "hey-comma sync"
           git config user.email "[EMAIL]"
-          git merge --no-edit FETCH_HEAD
+          if ! git merge --no-edit FETCH_HEAD; then
+            echo "::warning::sunnypilot's newest changes conflict with ours. The car stays on the last good version until they are merged by hand."
+            # Fail, and so send an email, during one hour a day instead of twice an hour.
+            [ "$(date -u +%H)" != 15 ]; exit
+          fi
           grep -Fq '{"BluetoothEnabled", {PERSISTENT, BOOL}}' openpilot/common/params_keys.h
           for f in openpilot/system/manager/process_config.py openpilot/selfdrive/ui/sunnypilot/mici/layouts/settings.py openpilot/selfdrive/ui/mici/widgets/dialog.py openpilot/selfdrive/ui/soundd.py; do
             python3 -c "import sys; compile(open(sys.argv[1]).read(), sys.argv[1], 'exec')" "$f"
